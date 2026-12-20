@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#087f45">
+<title>Teste de Notificações — Simulação</title>
+<style>
+:root{color-scheme:dark;--bg:#07150f;--panel:#10251a;--green:#19c66a;--muted:#a9c4b3}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#06120c,#103b25);font:16px system-ui;color:#f4fff8;min-height:100vh;padding:22px}
+main{max-width:520px;margin:25px auto;background:#0c1e14;border:1px solid #24583a;border-radius:22px;padding:22px;box-shadow:0 18px 50px #0008}
+h1{margin:0 0 6px;font-size:25px}.sub{color:var(--muted);margin:0 0 22px}
+.notice{background:#182f22;border:1px solid #2c6945;padding:13px;border-radius:13px;margin:15px 0;color:#d9f8e4}
+label{display:block;margin:15px 0 7px;color:#d7eee0;font-weight:600}
+input,select{width:100%;padding:13px;border-radius:10px;border:1px solid #37634a;background:#07150f;color:white;font-size:16px}
+button{width:100%;border:0;border-radius:12px;padding:14px;margin-top:12px;background:var(--green);color:#03210f;font-weight:800;font-size:16px}
+button.secondary{background:#244b34;color:#effff4}
+#status{padding:12px;border-radius:10px;background:#172b20;color:#d6f6df;margin-top:15px;min-height:44px}
+#history{padding-left:20px;color:#d5eadc}.tag{font-size:12px;color:#ffe58b;font-weight:800;letter-spacing:.5px}
+</style>
+</head>
+<body>
+<main>
+  <div class="tag">AMBIENTE DE TESTE</div>
+  <h1>Teste de notificações</h1>
+  <p class="sub">Avisos fictícios para testar seu aparelho. Nenhuma venda ou transferência é realizada.</p>
+  <div class="notice"><strong>SIMULAÇÃO — SEM DINHEIRO REAL</strong><br>As notificações deste teste são apenas demonstrações.</div>
+
+  <button id="permission">1. Permitir notificações</button>
+  <button id="bubble" class="secondary">Ativar ícone flutuante transparente</button>
+  <button id="test" class="secondary">2. Enviar notificação de teste agora</button>
+
+  <label for="platform">Plataforma fictícia</label>
+  <select id="platform"><option>Cakto (simulação)</option><option>Hotmart (simulação)</option><option>Kiwify (simulação)</option><option>Pix (simulação)</option></select>
+
+  <label for="amount">Valor fictício (R$)</label>
+  <input id="amount" type="number" min="0.01" step="0.01" value="49.90">
+
+  <label for="interval">Repetir a cada</label>
+  <select id="interval"><option value="10">10 segundos</option><option value="30">30 segundos</option><option value="60">1 minuto</option><option value="300">5 minutos</option></select>
+
+  <button id="start">Iniciar notificações automáticas</button>
+  <button id="stop" class="secondary">Parar notificações</button>
+
+  <div id="status" role="status">Status: aguardando teste.</div>
+  <h3>Histórico de testes</h3>
+  <ol id="history"></ol>
+</main>
+<script>
+let timer=null;
+const $=id=>document.getElementById(id);
+function status(msg){$('status').textContent=msg}
+function addHistory(title,body){
+  const li=document.createElement('li');
+  li.textContent=new Date().toLocaleTimeString('pt-BR')+' — '+title+': '+body;
+  $('history').prepend(li);
+}
+async function askPermission(){
+  if(!('Notification' in window)){status('Este navegador não oferece a API de notificações.');return false}
+  if(!window.isSecureContext){status('Abra esta página em HTTPS (por exemplo, GitHub Pages ou Netlify) para testar notificações do navegador.');return false}
+  if(Notification.permission==='granted'){status('Permissão já concedida.');return true}
+  const result=await Notification.requestPermission();
+  status(result==='granted'?'Permissão concedida.':'Permissão não concedida: '+result);
+  return result==='granted';
+}
+function sendTest(){
+  const platform=$('platform').value;
+  const amount=Number($('amount').value);
+  if(!Number.isFinite(amount)||amount<=0){status('Informe um valor maior que zero.');return}
+  const title='SIMULAÇÃO • '+platform;
+  const body='Venda fictícia de R$ '+amount.toFixed(2).replace('.',',')+' — sem dinheiro real.';
+  addHistory(title,body);
+  // Aviso visível dentro da página sempre funciona, mesmo sem permissão do sistema.
+  status(title+' | '+body);
+  if(window.AndroidBridge && AndroidBridge.notifyTest){try{AndroidBridge.notifyTest(platform,amount)}catch(e){}}
+  if('Notification' in window && Notification.permission==='granted'){
+    try{new Notification(title,{body,tag:'demo-'+Date.now(),silent:false})}
+    catch(e){status('Aviso registrado na página, mas o navegador bloqueou a notificação: '+e.message)}
+  }else{
+    status('Teste registrado na página. Para aviso do Android, conceda a permissão de notificações.')
+  }
+}
+$('permission').addEventListener('click',askPermission);
+$('bubble').addEventListener('click',()=>{if(window.AndroidBridge){AndroidBridge.enableBubble();status('Solicitação para ativar a bolha flutuante enviada.');}else{status('A bolha flutuante funciona na versão Android instalada.');}});
+$('test').addEventListener('click',sendTest);
+$('start').addEventListener('click',async()=>{
+  const ok=await askPermission();
+  if(timer)clearInterval(timer);
+  sendTest(); // primeira simulação imediatamente
+  const seconds=Number($('interval').value);
+  timer=setInterval(sendTest,seconds*1000);
+  if(window.AndroidBridge && AndroidBridge.startSimulation){AndroidBridge.startSimulation($('platform').value,Number($('amount').value),seconds);}
+  status('Simulações iniciadas: primeira agora e depois a cada '+seconds+' segundos. Mantenha esta página aberta.');
+});
+$('stop').addEventListener('click',()=>{
+  if(timer)clearInterval(timer);
+  timer=null;if(window.AndroidBridge && AndroidBridge.stopSimulation){AndroidBridge.stopSimulation();}status('Notificações automáticas interrompidas.');
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,30 @@
+PROJETO ANDROID — NOTIFICAÇÕES DE SIMULAÇÃO
+
+Este projeto contém uma versão Android Studio baseada no HTML enviado.
+Ele gera somente notificações claramente identificadas como SIMULAÇÃO e não realiza pagamentos, vendas ou transferências.
+
+COMO GERAR O APK:
+1. Instale o Android Studio em um computador.
+2. Abra a pasta NotificacoesSimulacao no Android Studio.
+3. Aguarde a sincronização do Gradle.
+4. Use Build > Build Bundle(s) / APK(s) > Build APK(s).
+5. O APK de teste normalmente ficará em app/build/outputs/apk/debug/app-debug.apk.
+
+PERMISSÕES:
+- Permita notificações quando o Android perguntar.
+- Para a bolha, abra as configurações de "Sobrepor a outros apps" e autorize este aplicativo.
+- Toque em "Ativar ícone flutuante transparente" dentro do app.
+
+OBSERVAÇÕES:
+- O projeto-fonte não é um APK compilado.
+- Android 13 ou superior exige autorização de notificações.
+- Android pode limitar serviços em segundo plano e notificações dependendo do fabricante/bateria.
+- A bolha é semitransparente e pode ser tocada para emitir uma notificação de teste.
+
+GERAR PELO CELULAR COM GITHUB ACTIONS:
+1. Crie um repositório GitHub e envie todos os arquivos e pastas deste projeto.
+2. Abra a aba Actions do repositório.
+3. Se aparecer, habilite GitHub Actions para o repositório.
+4. Execute "Gerar APK Android" em Run workflow (ou faça um commit na branch main).
+5. Quando terminar, abra a execução concluída e baixe o artifact "notificacoes-simulacao-apk".
+6. Extraia o ZIP do artifact e instale app-debug.apk no Android, autorizando a instalação desta origem se solicitado.
